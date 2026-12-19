@@ -19,6 +19,8 @@
     input[type=file] { padding:9px; }
     textarea { width:100%; min-height:130px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:rgba(10,11,22,.76); color:var(--text); font:inherit; resize:vertical; }
     .hint { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .check-row { display:flex; align-items:center; gap:10px; margin:18px 0 0; font-weight:600; }
+    .check-row input { width:auto; accent-color:var(--accent); }
     .cover-preview { display:block; max-width:180px; max-height:240px; margin-top:10px; border-radius:10px; object-fit:contain; }
     button { padding:10px 14px; border:0; border-radius:9px; background:var(--accent); color:#20182b; font:700 14px system-ui,sans-serif; cursor:pointer; }
     button:disabled { opacity:.6; cursor:wait; }
@@ -51,7 +53,7 @@
       <p class="intro">Pilih manhwa untuk mengubah detail, mengganti PDF, atau menghapus chapter.</p>
       <label for="adminToken">Admin token</label>
       <input id="adminToken" type="password" autocomplete="off" required>
-      <p class="hint">Token menentukan bucket manhwa yang dikelola.</p>
+      <p class="hint">Gunakan token admin yang dikonfigurasi di Worker.</p>
       <label for="mangaSelect">Manhwa</label>
       <select id="mangaSelect"><option value="">Memuat daftar manhwa...</option></select>
       <label style="display:flex;align-items:center;gap:10px;font-weight:500"><input id="broadcastEnabled" type="checkbox" checked style="width:auto"> Kirim notifikasi broadcast Telegram untuk perubahan</label>
@@ -72,6 +74,8 @@
           <option value="hiatus">Hiatus</option>
         </select>
         <p class="hint">Manhwa tanpa status tersimpan dianggap ongoing.</p>
+        <label class="check-row"><input id="vipQuizInput" type="checkbox"> VIP Chapter Quiz</label>
+        <p class="hint">Aktifkan soal saat chapter dibuka dari daftar. Akses langsung melalui reader tetap terbuka.</p>
         <label for="coverInput">Ganti cover (opsional)</label>
         <input id="coverInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
         <p class="hint">Kosongkan jika cover tidak ingin diubah. Format JPG, PNG, atau WebP, maksimal 10 MB.</p>
@@ -92,6 +96,7 @@
     const descriptionInput = document.getElementById("descriptionInput");
     const titleInput = document.getElementById("titleInput");
     const statusInput = document.getElementById("statusInput");
+    const vipQuizInput = document.getElementById("vipQuizInput");
     const coverInput = document.getElementById("coverInput");
     const coverPreview = document.getElementById("coverPreview");
     const saveDescriptionButton = document.getElementById("saveDescriptionButton");
@@ -108,6 +113,11 @@
         return;
       }
       try {
+        const migrationResponse = await fetch(`${API_BASE}/api/admin/manga/catalog/sync`, {
+          method:"POST", cache:"no-store", headers:{ Authorization:`Bearer ${token}` }
+        });
+        const migrationResult = await migrationResponse.json().catch(() => ({}));
+        if (!migrationResponse.ok) throw new Error(migrationResult.error || "Katalog manhwa gagal disiapkan.");
         const response = await fetch(`${API_BASE}/api/admin/manga/list`, { cache:"no-store", headers: { Authorization: `Bearer ${token}` } });
         if (!response.ok) throw new Error(`Daftar manhwa gagal dimuat (${response.status}).`);
         const list = await response.json();
@@ -186,12 +196,13 @@
       chapterList.replaceChildren();
       setStatus("Memuat daftar chapter...");
       try {
-        const response = await fetch(`${API_BASE}/api/manga/${encodeURIComponent(mangaId)}`, { cache:"no-store" });
+        const response = await fetch(`${API_BASE}/api/admin/manga/detail/${encodeURIComponent(mangaId)}`, { cache:"no-store", headers:{ Authorization:`Bearer ${tokenInput.value.trim()}` } });
         const detail = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(detail.error || `Gagal memuat (${response.status}).`);
         descriptionInput.value = detail.summary || "";
         titleInput.value = detail.title || mangaSelect.selectedOptions[0]?.textContent || "";
         statusInput.value = ["end", "end-season", "hiatus"].includes(detail.status) ? detail.status : "ongoing";
+        vipQuizInput.checked = Number(detail.vip_quiz) === 1;
         coverPreview.src = detail.cover || "";
         coverPreview.hidden = !detail.cover;
         coverInput.value = "";
@@ -301,6 +312,7 @@
         body.append("title", titleInput.value.trim());
         body.append("summary", descriptionInput.value.trim());
         body.append("status", ["ongoing", "end", "end-season", "hiatus"].includes(statusInput.value) ? statusInput.value : "ongoing");
+        body.append("vip_quiz", vipQuizInput.checked ? "1" : "0");
         body.append("broadcast", document.getElementById("broadcastEnabled").checked ? "true" : "false");
         if (coverFile) body.append("cover", coverFile, coverFile.name);
         const response = await fetch(`${API_BASE}/api/admin/manga/update`, {
@@ -308,11 +320,22 @@
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || `Gagal menyimpan (${response.status}).`);
+        const publicCatalogResponse = await fetch(`${API_BASE}/api/manga?_=${Date.now()}`, { cache:"no-store" });
+        const publicCatalog = await publicCatalogResponse.json().catch(() => []);
+        if (!publicCatalogResponse.ok || !Array.isArray(publicCatalog)) {
+          throw new Error("Perubahan sudah tersimpan, tetapi status katalog publik belum bisa diverifikasi.");
+        }
+        const publicEntry = publicCatalog.find(item => String(item.id) === String(mangaId));
+        const expectedStatus = result.status || statusInput.value;
+        const publishedStatus = publicEntry?.status || "ongoing";
+        if (!publicEntry || publishedStatus !== expectedStatus) {
+          throw new Error(`Status tersimpan sebagai “${expectedStatus}”, tetapi katalog publik masih menampilkan “${publishedStatus}”.`);
+        }
         mangaSelect.selectedOptions[0].textContent = result.title || titleInput.value.trim();
         if (result.cover) coverPreview.src = `${result.cover}${result.cover.includes("?") ? "&" : "?"}updated=${Date.now()}`;
         coverPreview.hidden = !result.cover;
         coverInput.value = "";
-        setStatus(`Perubahan manhwa berhasil disimpan.${result.broadcast?.queued ? " Notifikasi sedang dikirim bertahap." : result.broadcast?.error ? " Notifikasi gagal masuk antrean." : ""}`, "success");
+        setStatus(`Perubahan manhwa dan katalog halaman utama berhasil disimpan.${result.broadcast?.queued ? " Notifikasi sedang dikirim bertahap." : result.broadcast?.error ? " Notifikasi gagal masuk antrean." : ""}`, "success");
       } catch (error) {
         setStatus(error.message || "Tidak dapat menyimpan deskripsi.", "error");
       } finally {

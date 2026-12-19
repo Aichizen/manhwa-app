@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <script>
@@ -14,12 +14,14 @@
                 const destination = JSON.parse(new TextDecoder().decode(bytes));
                 const chapter = Number(destination.chapter);
                 if (typeof destination.title === "string" && destination.title) {
+                    const isQuiz = destination.page === "quiz";
                     const isReader = destination.page === "reader" || (destination.page == null && Number.isFinite(chapter));
                     const target = new URL(isReader ? "reader.html" : "chapter.html", location.href);
                     target.searchParams.set("title", destination.title);
-                    if (isReader && Number.isFinite(chapter)) {
+                    if ((isReader || isQuiz) && Number.isFinite(chapter)) {
                         target.searchParams.set("chapter", String(chapter));
-                        target.searchParams.set("page", "1");
+                        if (isReader) target.searchParams.set("page", "1");
+                        if (isQuiz) target.searchParams.set("quiz", "1");
                     }
                     target.searchParams.set("view", "mobile");
                     for (const [key, value] of pageParams) {
@@ -42,30 +44,11 @@
         const isTelegramView = pageParams.get("view") === "mobile";
         document.documentElement.classList.add(isTelegramView ? "telegram-view" : "browser-view");
     </script>
-    <script>
-        if (document.documentElement.classList.contains("telegram-view")) {
-            const mobileAdScript = document.createElement("script");
-            mobileAdScript.src = "//libtl.com/sdk.js";
-            mobileAdScript.dataset.zone = "12033217";
-            mobileAdScript.dataset.sdk = "show_12033217";
-            document.head.appendChild(mobileAdScript);
-        }
-    </script>
-    <script>
-        if (document.documentElement.classList.contains("browser-view")) {
-            const desktopAdScript = document.createElement("script");
-            desktopAdScript.src = "https://quge5.com/88/tag.min.js";
-            desktopAdScript.dataset.zone = "298987";
-            desktopAdScript.async = true;
-            desktopAdScript.dataset.cfasync = "false";
-            document.head.appendChild(desktopAdScript);
-        }
-    </script>
     <meta charset="UTF-8">
 
     <meta
         name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        content="width=device-width, initial-scale=1.0"
     >
 
     <title>Story About Us</title>
@@ -395,37 +378,23 @@
         }
 
 
-        /* =====================================================
-           AD SLOT
-        ===================================================== */
-
-        .ad-slot {
-            width: 100%;
-            min-height: 50px;
-            margin: 18px 0 24px;
-            display: flex;
+        .donation-link {
+            display: inline-flex;
+            min-height: 42px;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            overflow: hidden;
-            border-radius: 14px;
-        }
-
-        .ad-action-button {
-            min-height: 42px;
-            padding: 0 16px;
-            border: 1px solid rgba(184, 173, 225, .25);
+            margin: 0;
+            padding: 0 18px;
+            border: 1px solid rgba(230, 190, 115, .42);
             border-radius: 12px;
-            background: rgba(55, 61, 96, .78);
-            color: #ddd7ee;
+            background: rgba(94, 69, 38, .42);
+            color: #f1d8a6;
             font-size: 13px;
-            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
         }
-
-        .ad-action-button:disabled { opacity: .6; cursor: wait; }
-        .browser-view .mobile-popup-ad { display:none; }
-        .ad-status { flex-basis: 100%; min-height: 18px; color: #a3a4bd; font-size: 12px; text-align: center; }
+        .donation-link:hover { background: rgba(116, 83, 42, .58); }
+        .support-link-container { display: flex; justify-content: center; margin: 0 auto 24px; }
 
 
         /* =====================================================
@@ -610,13 +579,18 @@
         }
 
         .manga-card.status-end-season {
-            border-color: rgba(143,130,177,.46);
-            background: linear-gradient(145deg, rgba(57,54,70,.96), rgba(48,48,68,.96));
+            border-color: rgba(89, 205, 130, .52);
+            background: linear-gradient(145deg, rgba(42, 122, 75, .30), rgba(35, 91, 65, .24));
         }
 
         .manga-card.status-hiatus {
-            border-color: rgba(112,151,157,.44);
-            background: linear-gradient(145deg, rgba(48,62,67,.96), rgba(46,51,70,.96));
+            border-color: rgba(235, 92, 105, .52);
+            background: linear-gradient(145deg, rgba(145, 48, 60, .30), rgba(100, 35, 51, .24));
+        }
+
+        .manga-card.status-ongoing {
+            border-color: rgba(79, 157, 255, .50);
+            background: linear-gradient(145deg, rgba(42, 99, 163, .30), rgba(35, 68, 121, .24));
         }
 
 
@@ -1043,12 +1017,11 @@
             .hero-title, .hero-description { visibility: hidden; }
             .hero-actions { position: absolute; top: 32px; right: max(4.5vw, 40px); margin: 0; z-index: 2; }
             .admin-link { padding: 12px 20px; font-size: 15px; }
-            .search-container { position: absolute; top: 32px; right: max(13vw, 170px); width: min(34vw, 420px); margin: 0; }
+            .search-container { position: relative; top: auto; bottom: auto; left: auto; right: auto; width: min(91%, 1660px); margin: 14px auto 12px; }
             .search-box { height: 54px; border-radius: 999px; font-size: 15px; }
-            .alphabet-nav { position: relative; z-index: 2; transform: none; width: calc(100% - 9vw); min-height: 62px; margin: -31px auto 28px; padding: 7px 12px; flex-direction: row; justify-content: space-between; gap: 3px; border: 1px solid rgba(190,151,255,.48); border-radius: 24px; background: rgba(35,28,57,.96); box-shadow: 0 0 34px rgba(155,100,220,.24); backdrop-filter: blur(12px); }
-            .announcement-panel, .ad-slot { width: min(91%, 1660px); margin-inline: auto; }
+            .alphabet-nav { position: relative; z-index: 2; transform: none; width: calc(100% - 9vw); min-height: 62px; margin: 0 auto 28px; padding: 7px 12px; flex-direction: row; justify-content: space-between; gap: 3px; border: 1px solid rgba(190,151,255,.48); border-radius: 24px; background: rgba(35,28,57,.96); box-shadow: 0 0 34px rgba(155,100,220,.24); backdrop-filter: blur(12px); }
+            .announcement-panel { width: min(91%, 1660px); margin-inline: auto; }
             .announcement-panel { margin-top: 0; margin-bottom: 22px; }
-            .ad-slot { margin-top: 0; margin-bottom: 30px; }
             .alphabet-letter { flex: 1 1 0; width: auto; height: 38px; border-radius: 999px; font-size: 13px; }
             .alphabet-letter.active.current { color: #fff; background: linear-gradient(135deg, #bd98ff, #9872d8); box-shadow: 0 4px 14px rgba(157,112,226,.3); }
             .manga-grid { width: min(91%, 1660px); margin-inline: auto; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 22px 20px; }
@@ -1071,12 +1044,11 @@
             .browser-view .hero { min-height: 250px; justify-content: flex-end; padding: 24px 6vw 26px; background: linear-gradient(180deg, rgba(16,22,37,0) calc(100% - 62px), rgba(116,72,160,.48) calc(100% - 20px), #101625 100%), url("https://cdn.storyabout-us.com/Theme/desktop-bg-theme.png") center 40% / cover no-repeat; }
             .browser-view .hero-title, .browser-view .hero-description { visibility: hidden; }
             .browser-view .hero-actions { position: absolute; top: 32px; right: 4.5vw; margin: 0; z-index: 2; }
-            .browser-view .search-container { position: absolute; top: 32px; right: max(13vw,170px); width: min(34vw,420px); margin: 0; }
+            .browser-view .search-container { position: relative; top: auto; bottom: auto; left: auto; right: auto; width: min(91%,1660px); margin: 14px auto 12px; }
             .browser-view .search-box { height: 54px; border-radius: 999px; font-size: 15px; }
-            .browser-view .alphabet-nav { position: relative; z-index: 2; width: calc(100% - 9vw); min-height: 62px; margin: -31px auto 28px; padding: 7px 12px; flex-direction: row; justify-content: space-between; gap: 3px; border: 1px solid rgba(190,151,255,.48); border-radius: 24px; background: rgba(35,28,57,.96); box-shadow: 0 0 34px rgba(155,100,220,.24); }
-            .browser-view .announcement-panel, .browser-view .ad-slot { width: min(91%, 1660px); margin-inline: auto; }
+            .browser-view .alphabet-nav { position: relative; z-index: 2; width: calc(100% - 9vw); min-height: 62px; margin: 0 auto 28px; padding: 7px 12px; flex-direction: row; justify-content: space-between; gap: 3px; border: 1px solid rgba(190,151,255,.48); border-radius: 24px; background: rgba(35,28,57,.96); box-shadow: 0 0 34px rgba(155,100,220,.24); }
+            .browser-view .announcement-panel { width: min(91%, 1660px); margin-inline: auto; }
             .browser-view .announcement-panel { margin-top: 0; margin-bottom: 22px; }
-            .browser-view .ad-slot { margin-top: 0; margin-bottom: 30px; }
             .browser-view .alphabet-letter { flex: 1 1 0; width: auto; height: 38px; border-radius: 999px; font-size: 10px; }
             .browser-view .manga-grid { width: min(91%,1660px); margin-inline: auto; grid-template-columns: repeat(auto-fill,minmax(156px,1fr)); gap: 22px 20px; }
             .browser-view .cover-wrapper { aspect-ratio: 4 / 5; }
@@ -1125,6 +1097,19 @@
             </p>
 
             <div class="hero-actions">
+                <a class="admin-link" id="novelSectionLink" href="novel/index.html" hidden>Baca Novel</a>
+                <script>
+                    (() => {
+                        const novelLink = document.getElementById("novelSectionLink");
+                        if (location.protocol === "file:") {
+                            novelLink.hidden = false;
+                            return;
+                        }
+                        fetch("/novel/index.html", { method: "HEAD", cache: "no-store" })
+                            .then(response => { novelLink.hidden = !response.ok; })
+                            .catch(() => { novelLink.hidden = true; });
+                    })();
+                </script>
                 <a class="admin-link" href="admin.html">Admin</a>
                 <button id="telegramLoginButton" class="admin-link login-link" type="button" hidden>Login</button>
                 <button id="telegramLogoutButton" class="admin-link login-link" type="button" hidden>Log out</button>
@@ -1148,7 +1133,7 @@
                     id="searchInput"
                     class="search-box"
                     type="text"
-                    placeholder="Search manga..."
+                    placeholder="Cari manhwa..."
                     autocomplete="off"
                     spellcheck="false"
                 >
@@ -1175,23 +1160,16 @@
             aria-label="Manga alphabet navigation"
         ></nav>
 
-        <aside id="announcementPanel" class="announcement-panel" aria-live="polite" hidden>
+        <aside id="announcementPanel" class="announcement-panel" aria-live="off" hidden>
             <h2 class="announcement-heading">Information</h2>
-            <div id="announcementContent" class="announcement-content" aria-atomic="true">
+            <div class="announcement-content">
                 <p id="announcementMessage" class="announcement-message"></p>
                 <time id="announcementDate" class="announcement-date"></time>
             </div>
             <nav id="announcementPagination" class="announcement-pagination" aria-label="Pilih informasi" hidden></nav>
         </aside>
-
-
-        <!-- =================================================
-             OPTIONAL REWARDED AD
-        ================================================== -->
-        <div class="ad-slot" aria-label="Optional rewarded advertisement">
-            <button id="watchHomeAd" class="ad-action-button" type="button">Watch an ad to support the site</button>
-            <button id="watchHomePopup" class="ad-action-button mobile-popup-ad" type="button">Open sponsor page</button>
-            <span id="homeAdStatus" class="ad-status" role="status" aria-live="polite"></span>
+        <div class="support-link-container">
+            <a class="donation-link" href="https://telegra.ph/Support-TerebiNoona-05-17" target="_blank" rel="noopener noreferrer" aria-label="Support TerebiNoona through the donation page">♡ Support TerebiNoona</a>
         </div>
 
         <!-- =================================================
@@ -1357,12 +1335,17 @@
         let mangaData = [];
         const MANGA_CACHE_KEY = "storyAboutUsMangaCatalog";
 
-        let favorites =
-            JSON.parse(
-                localStorage.getItem(
-                    "storyAboutUsFavorites"
-                ) || "[]"
-            );
+        function readStoredFavorites() {
+            try {
+                const stored = JSON.parse(localStorage.getItem("storyAboutUsFavorites") || "[]");
+                return Array.isArray(stored) ? [...new Set(stored.filter(id => typeof id === "string"))] : [];
+            } catch (error) {
+                console.warn("Daftar favorite lokal rusak; memulai dengan daftar kosong.");
+                return [];
+            }
+        }
+
+        let favorites = readStoredFavorites();
 
 
         /* =====================================================
@@ -1372,20 +1355,6 @@
         const alphabet =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                 .split("");
-
-
-        /* =====================================================
-           BACK
-        ===================================================== */
-
-        function goBack() {
-            const isMobileView = new URLSearchParams(location.search).get("view") === "mobile";
-            if (window.history.length > 1) {
-                window.history.back();
-            } else {
-                window.location.href = "index.html" + (isMobileView ? "?view=mobile" : "");
-            }
-        }
 
 
         /* =====================================================
@@ -1448,6 +1417,8 @@
                 JSON.stringify(favorites)
             );
 
+            saveTelegramFavorites();
+
 
             renderManga();
         }
@@ -1473,7 +1444,7 @@
                 let lastError;
                 for (let attempt = 0; attempt < 3; attempt++) {
                     try {
-                        response = await fetch(API_URL, { cache: "no-store" });
+                        response = await fetch(`${API_URL}?_=${Date.now()}`, { cache: "no-store" });
                         if (response.ok || (response.status < 500 && response.status !== 429)) break;
                         lastError = new Error(`API request failed (${response.status})`);
                     } catch (error) {
@@ -1594,9 +1565,8 @@
                     .toUpperCase();
 
 
-            return /^[A-Z]$/.test(first)
-                ? first
-                : "#";
+            const normalized = first.normalize("NFD").replace(/\p{M}/gu, "");
+            return /^[A-Z]$/.test(normalized) ? normalized : "#";
         }
 
 
@@ -1646,8 +1616,8 @@
             const groups =
                 groupManga();
 
-
-            alphabet.forEach(
+            const lettersToRender = groups["#"]?.length ? ["#", ...alphabet] : alphabet;
+            lettersToRender.forEach(
                 letter => {
 
                     const button =
@@ -1787,7 +1757,8 @@
              * A-Z
              */
 
-            alphabet.forEach(
+            const lettersToRender = groups["#"]?.length ? ["#", ...alphabet] : alphabet;
+            lettersToRender.forEach(
                 letter => {
 
                     if (
@@ -1830,8 +1801,7 @@
                         "letter-title";
 
 
-                    heading.textContent =
-                        letter;
+                    heading.textContent = letter === "#" ? "# / 0–9" : letter;
 
 
                     section.appendChild(
@@ -1903,7 +1873,7 @@
             const cardStatus = ["end", "end-season", "hiatus"].includes(manga.status)
                 ? manga.status
                 : "ongoing";
-            if (cardStatus !== "ongoing") card.classList.add(`status-${cardStatus}`);
+            card.classList.add(`status-${cardStatus}`);
 
 
             card.onclick =
@@ -2245,7 +2215,6 @@
         const accountTabs = document.getElementById("accountTabs");
         const loginButton = document.getElementById("telegramLoginButton");
         const logoutButton = document.getElementById("telegramLogoutButton");
-        const adminButton = document.querySelector('.hero-actions .admin-link[href="admin.html"]');
         const accountTabButtons = [...accountTabs.querySelectorAll("[data-view]")];
 
         function updateAccountNavigation() {
@@ -2254,8 +2223,10 @@
             loginButton.hidden = !isTelegram || loggedIn;
             logoutButton.hidden = !isTelegram || !loggedIn;
             accountTabs.hidden = !isTelegram || !loggedIn;
-            adminButton.hidden = isTelegram && loggedIn;
-            if (loggedIn) loadReadingHistory();
+            if (loggedIn) {
+                loadReadingHistory();
+                syncTelegramFavorites();
+            }
         }
 
         accountTabButtons.forEach(button => {
@@ -2281,6 +2252,9 @@
 
         logoutButton.addEventListener("click", () => {
             ReaderAccount.guest();
+            favorites = [];
+            localStorage.removeItem("storyAboutUsFavorites");
+            localStorage.removeItem("storyAboutUsFavoritesLocalOwner");
             activeView = "home";
             accountTabButtons.forEach(tab => tab.classList.toggle("active", tab.dataset.view === "home"));
             readingEntries = [];
@@ -2301,56 +2275,49 @@
             }
         }
 
-
-        const watchHomeAdButton = document.getElementById("watchHomeAd");
-        const homeAdStatus = document.getElementById("homeAdStatus");
-        if (typeof window.show_12033217 === "function") {
-            window.show_12033217({
-                type: "inApp",
-                inAppSettings: {
-                    frequency: 2,
-                    capping: 0.1,
-                    interval: 30,
-                    timeout: 5,
-                    everyPage: false,
-                },
-            }).catch(() => {});
+        async function syncTelegramFavorites() {
+            try {
+                const accountId = String(ReaderAccount.user?.id || "");
+                const localOwner = localStorage.getItem("storyAboutUsFavoritesLocalOwner");
+                const importFavorites = !localOwner || localOwner === accountId ? favorites : [];
+                const migrationResponse = await ReaderAccount.apiFetch("/api/favorites", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ favorites: importFavorites })
+                });
+                if (!migrationResponse.ok) throw new Error("Favorite lokal belum dapat dipindahkan ke akun.");
+                const response = await ReaderAccount.apiFetch("/api/favorites");
+                if (!response.ok) throw new Error("Favorite belum tersinkron.");
+                const remoteFavorites = await response.json();
+                favorites = Array.isArray(remoteFavorites) ? [...new Set(remoteFavorites.filter(id => typeof id === "string"))] : [];
+                localStorage.setItem("storyAboutUsFavorites", JSON.stringify(favorites));
+                localStorage.setItem("storyAboutUsFavoritesLocalOwner", accountId);
+                renderManga();
+            } catch (error) {
+                console.error("Gagal menyinkronkan favorite Telegram:", error);
+            }
         }
 
-        watchHomeAdButton.addEventListener("click", async () => {
-            if (typeof window.show_12033217 !== "function") {
-                homeAdStatus.textContent = "The ad is not ready yet. Please try again shortly.";
-                return;
-            }
-            watchHomeAdButton.disabled = true;
-            homeAdStatus.textContent = "Loading ad...";
+        let favoriteSaveQueue = Promise.resolve();
+        async function saveTelegramFavorites() {
+            if (!ReaderAccount.authenticated) return;
+            const accountId = String(ReaderAccount.user?.id || "");
+            const snapshot = [...favorites];
+            favoriteSaveQueue = favoriteSaveQueue.catch(() => {}).then(async () => {
+                if (!ReaderAccount.authenticated || String(ReaderAccount.user?.id || "") !== accountId) return;
+                const response = await ReaderAccount.apiFetch("/api/favorites", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ favorites: snapshot })
+                });
+                if (!response.ok) throw new Error("Favorite gagal disimpan ke akun Telegram.");
+            });
             try {
-                await window.show_12033217();
-                homeAdStatus.textContent = "Ad closed. Thanks for supporting the site.";
+                await favoriteSaveQueue;
             } catch (error) {
-                homeAdStatus.textContent = "No ad is available right now. Please try again later.";
-            } finally {
-                watchHomeAdButton.disabled = false;
+                console.error("Gagal menyimpan favorite Telegram:", error);
             }
-        });
-
-        const watchHomePopupButton = document.getElementById("watchHomePopup");
-        watchHomePopupButton.addEventListener("click", async () => {
-            if (typeof window.show_12033217 !== "function") {
-                homeAdStatus.textContent = "The ad is not ready yet. Please try again shortly.";
-                return;
-            }
-            watchHomePopupButton.disabled = true;
-            homeAdStatus.textContent = "Opening sponsor page...";
-            try {
-                await window.show_12033217("pop");
-                homeAdStatus.textContent = "Sponsor page opened. Thanks for supporting the site.";
-            } catch (error) {
-                homeAdStatus.textContent = "The sponsor page could not be opened. Please try again later.";
-            } finally {
-                watchHomePopupButton.disabled = false;
-            }
-        });
+        }
 
         loadManga();
         loadAnnouncement();
@@ -2370,5 +2337,9 @@
     </script>
 </body>
 </html>
+
+
+
+
 
 

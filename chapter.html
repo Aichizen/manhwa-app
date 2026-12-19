@@ -15,23 +15,8 @@
         const isTelegramView = pageParams.get("view") === "mobile";
         document.documentElement.classList.add(isTelegramView ? "telegram-view" : "browser-view");
     </script>
-    <script>
-        if (document.documentElement.classList.contains("telegram-view")) {
-            const mobileAdScript = document.createElement("script");
-            mobileAdScript.src = "//libtl.com/sdk.js";
-            mobileAdScript.dataset.zone = "12033217";
-            mobileAdScript.dataset.sdk = "show_12033217";
-            document.head.appendChild(mobileAdScript);
-        } else {
-            const desktopAdScript = document.createElement("script");
-            desktopAdScript.src = "https://quge5.com/88/tag.min.js";
-            desktopAdScript.dataset.zone = "298987";
-            desktopAdScript.async = true;
-            desktopAdScript.dataset.cfasync = "false";
-            document.head.appendChild(desktopAdScript);
-        }
-    </script>
 
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3160521544289195" crossorigin="anonymous"></script>
     <meta charset="UTF-8">
 
     <meta
@@ -473,6 +458,24 @@
             transform:
                 scale(.985);
         }
+
+        .vip-quiz-dialog { width:min(92vw,480px); margin:auto; padding:0; border:1px solid rgba(212,177,255,.38); border-radius:20px; color:#f4f2fa; background:#18162a; box-shadow:0 24px 80px rgba(0,0,0,.55); }
+        .vip-quiz-dialog::backdrop { background:rgba(4,5,16,.78); backdrop-filter:blur(4px); }
+        .vip-quiz-content { padding:24px; }
+        .vip-quiz-content h2 { margin:0 0 8px; color:#d4b1ff; font:700 23px/1.2 Georgia,serif; }
+        .vip-quiz-subject,.vip-quiz-status { margin:0 0 14px; color:#bbb7cc; font-size:14px; }
+        .vip-quiz-subject-label { display:block; margin:12px 0 7px; color:#bbb7cc; font-size:14px; }
+        .vip-quiz-subject-choice { width:100%; min-height:44px; padding:0 12px; border:1px solid rgba(255,255,255,.15); border-radius:10px; color:#f4f2fa; background:#201e34; font:inherit; }
+        .vip-quiz-load { width:100%; min-height:42px; margin:10px 0 14px; border:0; border-radius:10px; color:#20182b; background:#d4b1ff; font-weight:700; cursor:pointer; }
+        .vip-quiz-question { margin:0 0 16px; font-weight:650; }
+        .vip-quiz-options { display:grid; gap:9px; }
+        .vip-quiz-option { display:flex; gap:10px; align-items:flex-start; padding:11px 12px; border:1px solid rgba(255,255,255,.15); border-radius:10px; cursor:pointer; }
+        .vip-quiz-option input { margin-top:5px; accent-color:#d4b1ff; }
+        .vip-quiz-actions { display:flex; gap:10px; margin-top:18px; }
+        .vip-quiz-actions button { flex:1; min-height:44px; border:0; border-radius:10px; font:700 14px system-ui,sans-serif; cursor:pointer; }
+        .vip-quiz-submit { color:#20182b; background:#d4b1ff; }
+        .vip-quiz-cancel { color:#f4f2fa; background:#34334a; }
+        .vip-quiz-actions button:disabled { opacity:.55; cursor:wait; }
 
 
         .chapter-number {
@@ -1151,6 +1154,7 @@
         }
 
         .telegram-view #commentLoginPrompt { display:none !important; }
+        .telegram-view .ad-slot { display:none !important; }
 
         .comment-account-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:16px; color:#a3a4bd; font-size:13px; }
         .comment-account-actions a { color:#c9a2ff; font-weight:600; text-decoration:underline; cursor:pointer; }
@@ -1238,16 +1242,6 @@
 
         </section>
 
-
-        <!-- =================================================
-             OPTIONAL REWARDED ADS
-        ================================================== -->
-        <div class="ad-slot" aria-label="Optional rewarded advertisements">
-            <button id="watchChapterInterstitial" class="ad-action-button" type="button">Watch an ad to support the site</button>
-            <button id="watchChapterPopup" class="ad-action-button" type="button">Open a sponsor page</button>
-            <span id="chapterAdStatus" class="ad-status" role="status" aria-live="polite"></span>
-        </div>
-
         <!-- =================================================
              CHAPTERS
         ================================================== -->
@@ -1295,6 +1289,24 @@
             </div>
 
         </section>
+
+
+        <dialog id="vipQuizDialog" class="vip-quiz-dialog" aria-labelledby="vipQuizTitle">
+            <form id="vipQuizForm" class="vip-quiz-content">
+                <h2 id="vipQuizTitle">VIP Chapter Quiz</h2>
+                <label for="vipQuizSubjectChoice" class="vip-quiz-subject-label">Pilih mata pelajaran</label>
+                <select id="vipQuizSubjectChoice" class="vip-quiz-subject-choice"><option value="math">Matematika SMA</option><option value="english">Bahasa Inggris SMA</option></select>
+                <button id="vipQuizLoad" class="vip-quiz-load" type="button">Muat Soal</button>
+                <p id="vipQuizSubject" class="vip-quiz-subject"></p>
+                <p id="vipQuizQuestion" class="vip-quiz-question"></p>
+                <div id="vipQuizOptions" class="vip-quiz-options"></div>
+                <p id="vipQuizStatus" class="vip-quiz-status" role="status" aria-live="polite"></p>
+                <div class="vip-quiz-actions">
+                    <button id="vipQuizCancel" class="vip-quiz-cancel" type="button">Batal</button>
+                    <button id="vipQuizSubmit" class="vip-quiz-submit" type="submit">Kirim Jawaban</button>
+                </div>
+            </form>
+        </dialog>
 
 
         <!-- =================================================
@@ -1670,6 +1682,7 @@
         ===================================================== */
 
         let chapters = [];
+        let vipQuizEnabled = false;
 
         let loadedComments = [];
 
@@ -1732,7 +1745,6 @@
                 const data =
                     await response.json();
 
-
                 const manga =
                     data.find(
                         item =>
@@ -1746,6 +1758,8 @@
                         "Manga not found"
                     );
                 }
+
+                vipQuizEnabled = Number(manga.vip_quiz) === 1;
 
 
                 const apiTitle =
@@ -2044,6 +2058,139 @@
            RENDER CHAPTERS
         ===================================================== */
 
+        const vipQuizDialog = document.getElementById("vipQuizDialog");
+        const vipQuizForm = document.getElementById("vipQuizForm");
+        const vipQuizSubject = document.getElementById("vipQuizSubject");
+        const vipQuizQuestion = document.getElementById("vipQuizQuestion");
+        const vipQuizOptions = document.getElementById("vipQuizOptions");
+        const vipQuizStatus = document.getElementById("vipQuizStatus");
+        const vipQuizSubmit = document.getElementById("vipQuizSubmit");
+        const vipQuizSubjectChoice = document.getElementById("vipQuizSubjectChoice");
+        const vipQuizLoad = document.getElementById("vipQuizLoad");
+        let currentQuizAttemptId = "";
+        let quizChapterToOpen = null;
+        let chosenQuizSubject = "math";
+
+        function getQuizClientId() {
+            let id = localStorage.getItem("storyAboutUsQuizClientId");
+            if (!id) {
+                id = crypto.randomUUID();
+                localStorage.setItem("storyAboutUsQuizClientId", id);
+            }
+            return id;
+        }
+
+        function navigateToReader(chapterNumber, accessToken) {
+            if (accessToken) sessionStorage.setItem(`storyAboutUsChapterAccess:${mangaId}:${chapterNumber}`, accessToken);
+            window.location.href = "reader.html?title=" + encodeURIComponent(mangaId)
+                + "&chapter=" + encodeURIComponent(chapterNumber)
+                + (new URLSearchParams(location.search).get("view") === "mobile" ? "&view=mobile" : "");
+        }
+
+        async function openChapterFromList(chapterNumber) {
+            if (!vipQuizEnabled) {
+                try {
+                    const response = await fetch(API_BASE + "/api/vip-quiz/access", {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ manga_id: mangaId, chapter_number: chapterNumber })
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.error || "Akses chapter tidak dapat dibuat.");
+                    navigateToReader(chapterNumber, result.token);
+                } catch (error) {
+                    console.error(error);
+                    alert(error.message || "Akses chapter tidak dapat dibuat.");
+                }
+                return;
+            }
+            if (vipQuizDialog.open) vipQuizDialog.close();
+            vipQuizDialog.showModal();
+            vipQuizQuestion.textContent = "Pilih mata pelajaran, lalu tekan Muat Soal.";
+            vipQuizSubject.textContent = "";
+            vipQuizOptions.replaceChildren();
+            vipQuizStatus.textContent = "";
+            vipQuizSubmit.disabled = true;
+            vipQuizSubjectChoice.value = chosenQuizSubject;
+            vipQuizLoad.disabled = false;
+            quizChapterToOpen = chapterNumber;
+        }
+
+        async function loadVipQuizQuestion() {
+            chosenQuizSubject = vipQuizSubjectChoice.value;
+            vipQuizLoad.disabled = true;
+            vipQuizSubmit.disabled = true;
+            vipQuizQuestion.textContent = "Memuat soal...";
+            vipQuizOptions.replaceChildren();
+            try {
+                await ReaderAccount.init();
+                const response = await ReaderAccount.apiFetch(API_BASE + "/api/vip-quiz/question", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ manga_id: mangaId, chapter_number: quizChapterToOpen, client_id: getQuizClientId(), subject: chosenQuizSubject })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || "Soal kuis tidak dapat dimuat.");
+                if (!result.required) {
+                    vipQuizDialog.close();
+                    return navigateToReader(quizChapterToOpen);
+                }
+                currentQuizAttemptId = result.attempt_id;
+                vipQuizSubject.textContent = result.subject === "math" ? "Matematika SMA" : "Bahasa Inggris SMA";
+                vipQuizQuestion.textContent = result.question;
+                (result.options || []).forEach((option, index) => {
+                    const label = document.createElement("label");
+                    label.className = "vip-quiz-option";
+                    const radio = document.createElement("input");
+                    radio.type = "radio";
+                    radio.name = "answer";
+                    radio.value = String(index);
+                    radio.required = true;
+                    const text = document.createElement("span");
+                    text.textContent = option;
+                    label.append(radio, text);
+                    vipQuizOptions.append(label);
+                });
+                vipQuizSubmit.disabled = false;
+            } catch (error) {
+                vipQuizQuestion.textContent = "";
+                vipQuizStatus.textContent = error.message || "Kuis tidak dapat dimuat.";
+            } finally { vipQuizLoad.disabled = false; }
+        }
+
+        vipQuizLoad.addEventListener("click", loadVipQuizQuestion);
+
+        document.getElementById("vipQuizCancel").addEventListener("click", () => vipQuizDialog.close());
+        vipQuizForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const selected = vipQuizForm.querySelector('input[name="answer"]:checked');
+            if (!selected || !currentQuizAttemptId) return;
+            vipQuizSubmit.disabled = true;
+            vipQuizStatus.textContent = "Memeriksa jawaban...";
+            try {
+                const response = await ReaderAccount.apiFetch(API_BASE + "/api/vip-quiz/answer", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ attempt_id: currentQuizAttemptId, answer_index: Number(selected.value), client_id: getQuizClientId() })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || "Jawaban tidak dapat diperiksa.");
+                if (result.correct) {
+                    const chapterNumber = quizChapterToOpen;
+                    vipQuizDialog.close();
+                    navigateToReader(chapterNumber, result.token);
+                    return;
+                }
+                vipQuizStatus.textContent = "Jawaban belum tepat. Soal baru akan dimuat...";
+                if (result.retry_with_new_question) {
+                    const nextChapter = quizChapterToOpen;
+                    currentQuizAttemptId = "";
+                    setTimeout(() => openChapterFromList(nextChapter), 700);
+                }
+            } catch (error) {
+                vipQuizStatus.textContent = error.message || "Jawaban tidak dapat diperiksa.";
+            } finally {
+                vipQuizSubmit.disabled = false;
+            }
+        });
+
         function renderChapters() {
 
             chapterList.innerHTML =
@@ -2181,14 +2328,7 @@
                             }
 
 
-                            window.location.href =
-                                "reader.html?title=" +
-                                encodeURIComponent(mangaId) +
-                                "&chapter=" +
-                                encodeURIComponent(
-                                    chapterNumber
-                                ) +
-                                (new URLSearchParams(location.search).get("view") === "mobile" ? "&view=mobile" : "");
+                            openChapterFromList(chapterNumber);
 
                         };
 
@@ -2759,9 +2899,13 @@
            START
         ===================================================== */
 
-        loadMangaInfo();
-
-        loadChapters();
+        Promise.all([loadMangaInfo(), loadChapters()]).then(() => {
+            const quizChapter = Number(params.get("chapter"));
+            if (params.get("quiz") === "1" && vipQuizEnabled && Number.isFinite(quizChapter) && quizChapter >= 0) {
+                openChapterFromList(quizChapter);
+                loadVipQuizQuestion();
+            }
+        });
 
         const nameFieldGroup = document.getElementById("nameFieldGroup");
         const commentAccountStatus = document.getElementById("commentAccountStatus");
@@ -2780,56 +2924,6 @@
             event.preventDefault();
             try { await ReaderAccount.login(); paintCommentAccount(); await loadComments(); }
             catch (error) { showCommentMessage(error.message, "error"); }
-        });
-
-        const chapterAdStatus = document.getElementById("chapterAdStatus");
-        const chapterInterstitialButton = document.getElementById("watchChapterInterstitial");
-        if (typeof window.show_12033217 === "function") {
-            window.show_12033217({
-                type: "inApp",
-                inAppSettings: {
-                    frequency: 2,
-                    capping: 0.1,
-                    interval: 30,
-                    timeout: 5,
-                    everyPage: false,
-                },
-            }).catch(() => {});
-        }
-
-        chapterInterstitialButton.addEventListener("click", async () => {
-            if (typeof window.show_12033217 !== "function") {
-                chapterAdStatus.textContent = "The ad is not ready yet. Please try again shortly.";
-                return;
-            }
-            chapterInterstitialButton.disabled = true;
-            chapterAdStatus.textContent = "Loading ad...";
-            try {
-                await window.show_12033217();
-                chapterAdStatus.textContent = "Ad closed. Thanks for supporting the site.";
-            } catch (error) {
-                chapterAdStatus.textContent = "No ad is available right now. Please try again later.";
-            } finally {
-                chapterInterstitialButton.disabled = false;
-            }
-        });
-
-        const chapterPopupButton = document.getElementById("watchChapterPopup");
-        chapterPopupButton.addEventListener("click", async () => {
-            if (typeof window.show_12033217 !== "function") {
-                chapterAdStatus.textContent = "The ad is not ready yet. Please try again shortly.";
-                return;
-            }
-            chapterPopupButton.disabled = true;
-            chapterAdStatus.textContent = "Opening sponsor page...";
-            try {
-                await window.show_12033217("pop");
-                chapterAdStatus.textContent = "Sponsor page opened. Thanks for your support.";
-            } catch (error) {
-                chapterAdStatus.textContent = "The sponsor page could not be opened. Please try again later.";
-            } finally {
-                chapterPopupButton.disabled = false;
-            }
         });
 
         ReaderAccount.init().then(() => { paintCommentAccount(); loadComments(); });

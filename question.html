@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>VIP Access — Story About Us</title>
+  <style>
+    :root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 28px 16px; color: #f5f2fa; background: radial-gradient(ellipse at top, #272445 0, #101326 55%, #0b0e1d 100%); }
+    main { width: min(100%, 720px); margin: 0 auto; }
+    .top { display: flex; align-items: center; gap: 14px; margin: 8px 0 28px; }
+    .back { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border-radius: 50%; color: #fff; background: #34334a; text-decoration: none; font-size: 24px; }
+    .brand { color: #aaa6c3; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+    h1 { margin: 4px 0 0; font: 700 clamp(25px, 6vw, 36px)/1.15 Georgia, serif; }
+    .panel { padding: clamp(20px, 5vw, 32px); border: 1px solid rgba(212,177,255,.22); border-radius: 20px; background: rgba(24,22,42,.88); box-shadow: 0 20px 60px #0005; }
+    label { display: block; margin-bottom: 9px; color: #c7c2d7; font-size: 14px; font-weight: 700; }
+    select, button { min-height: 48px; border: 1px solid rgba(255,255,255,.16); border-radius: 11px; font: inherit; }
+    select { width: 100%; padding: 0 14px; color: #fff; background: #201e34; }
+    .toolbar { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
+    button { padding: 0 20px; color: #21192c; background: #d4b1ff; border: 0; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .question-card { margin-top: 24px; padding: 22px; border-radius: 14px; background: rgba(255,255,255,.055); }
+    .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; color: #e4ceff; background: rgba(212,177,255,.12); font-size: 12px; font-weight: 700; }
+    .question { margin: 18px 0; font-size: clamp(17px, 4vw, 21px); line-height: 1.55; white-space: pre-wrap; }
+    .options { display: grid; gap: 10px; }
+    .option { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; color: #ebe8f3; line-height: 1.45; overflow-wrap: anywhere; }
+    .letter { color: #d4b1ff; font-weight: 700; }
+    .status { min-height: 24px; margin: 16px 0 0; color: #c5bfd3; font-size: 14px; }
+    .status.error { color: #ffaaa9; }
+    .empty { margin: 0; color: #b9b4c8; line-height: 1.6; }
+    @media (max-width: 520px) { body { padding: 18px 12px; } .toolbar { grid-template-columns: 1fr; } button { width: 100%; } .question-card { padding: 17px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <a id="backLink" class="back" href="index.html" aria-label="Kembali ke daftar chapter">‹</a>
+      <div><div class="brand">Story About Us</div><h1>VIP Access</h1></div>
+    </header>
+    <section class="panel" aria-label="Latihan soal">
+      <div class="toolbar">
+        <div>
+          <label for="subject">Pilih kategori</label>
+          <select id="subject">
+            <option value="math">Matematika SMA</option>
+            <option value="english">Bahasa Inggris SMA</option>
+          </select>
+        </div>
+        <button id="next" type="button">Tampilkan Soal</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Pilih kategori, lalu tampilkan soal.</p>
+      <article id="questionCard" class="question-card" hidden>
+        <span id="badge" class="badge"></span>
+        <p id="question" class="question"></p>
+        <div id="options" class="options"></div>
+      </article>
+    </section>
+  </main>
+  <script>
+    const subjectSelect = document.getElementById("subject");
+    const nextButton = document.getElementById("next");
+    const statusEl = document.getElementById("status");
+    const card = document.getElementById("questionCard");
+    const badge = document.getElementById("badge");
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const backLink = document.getElementById("backLink");
+    const letters = ["A", "B", "C", "D", "E", "F"];
+    let requestNumber = 0;
+
+    const pageParams = new URLSearchParams(location.search);
+    const mangaId = pageParams.get("title") || pageParams.get("manga_id");
+    if (mangaId) {
+      const chapterParams = new URLSearchParams({ title: mangaId });
+      if (pageParams.get("view") === "mobile") chapterParams.set("view", "mobile");
+      backLink.href = `chapter.html?${chapterParams.toString()}`;
+    } else if (document.referrer) {
+      try {
+        const previousPage = new URL(document.referrer);
+        if (previousPage.origin === location.origin && previousPage.pathname.endsWith("/chapter.html")) {
+          backLink.href = previousPage.href;
+        }
+      } catch { /* Use the home page link if the referrer is unavailable. */ }
+    }
+
+    async function loadQuestion() {
+      const currentRequest = ++requestNumber;
+      const subject = subjectSelect.value;
+      nextButton.disabled = true;
+      statusEl.classList.remove("error");
+      statusEl.textContent = "Mengambil soal dari bank soal…";
+      try {
+        const response = await fetch(`/api/questions/random?subject=${encodeURIComponent(subject)}`, { cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Soal tidak dapat dimuat.");
+        if (currentRequest !== requestNumber) return;
+        badge.textContent = result.subject === "math" ? "Matematika SMA" : "Bahasa Inggris SMA";
+        questionEl.textContent = result.question;
+        optionsEl.replaceChildren();
+        (result.options || []).forEach((option, index) => {
+          const row = document.createElement("div");
+          row.className = "option";
+          const letter = document.createElement("span");
+          letter.className = "letter";
+          letter.textContent = `${letters[index] || index + 1}.`;
+          const text = document.createElement("span");
+          text.textContent = option;
+          row.append(letter, text);
+          optionsEl.append(row);
+        });
+        card.hidden = false;
+        statusEl.textContent = "Soal acak dimuat. Tekan “Soal lain” untuk mengambil soal berikutnya.";
+        nextButton.textContent = "Soal Lain";
+      } catch (error) {
+        if (currentRequest !== requestNumber) return;
+        card.hidden = true;
+        statusEl.classList.add("error");
+        statusEl.textContent = error.message || "Terjadi kesalahan saat memuat soal.";
+      } finally {
+        if (currentRequest === requestNumber) nextButton.disabled = false;
+      }
+    }
+
+    nextButton.addEventListener("click", loadQuestion);
+    subjectSelect.addEventListener("change", loadQuestion);
+  </script>
+</body>
+</html>

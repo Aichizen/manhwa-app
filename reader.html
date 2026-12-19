@@ -18,6 +18,7 @@
     </script>
 
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
 
     <meta
         name="viewport"
@@ -107,7 +108,8 @@
             line-height: 1.1;
             letter-spacing: 1.2px;
             white-space: nowrap;
-            overflow: hidden;
+            overflow-x: auto;
+            overflow-y: visible;
             text-overflow: ellipsis;
         }
 
@@ -138,6 +140,30 @@
         .reader-comment-toggle svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
         .reader-mode-toggle { flex:0 0 42px; width:42px; height:42px; margin-left:8px; padding:9px; border:1px solid rgba(212,177,255,.45); border-radius:12px; background:#292d50; color:#eadbff; cursor:pointer; }
         .reader-mode-toggle svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+        .reader-tap-toggle {
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            margin-left: 8px;
+            padding: 9px;
+            border: 1px solid rgba(212,177,255,.45);
+            border-radius: 12px;
+            background: #292d50;
+            color: #eadbff;
+            cursor: pointer;
+        }
+        .reader-tap-toggle svg {
+            display:block;
+            width:22px;
+            height:22px;
+            fill:none;
+            stroke:currentColor;
+            stroke-width:1.8;
+            stroke-linecap:round;
+            stroke-linejoin:round;
+        }
+        .reader-zoom-indicator { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); z-index:100001; padding:8px 12px; border:1px solid rgba(212,177,255,.45); border-radius:10px; background:rgba(18,21,43,.94); color:#eadbff; font:600 13px system-ui,sans-serif; opacity:0; pointer-events:none; transform:translate(-50%, 8px); transition:opacity .18s ease, transform .18s ease; }
+        .reader-zoom-indicator.is-visible { opacity:1; transform:translate(-50%, 0); }
         .reader-chapter-nav { display:none; width:min(100% - 32px, 760px); margin:24px auto 32px; gap:16px; justify-content:space-between; }
         .reader-chapter-nav.is-visible { display:flex; }
         .reader-chapter-nav button { min-width:110px; padding:13px 20px; border:1px solid rgba(212,177,255,.45); border-radius:12px; background:#292d50; color:#f4f2fa; font:600 15px system-ui,sans-serif; cursor:pointer; }
@@ -145,13 +171,12 @@
         .reader-chapter-nav span { align-self:center; color:#aaa9bd; font:13px system-ui,sans-serif; }
 
         .reader-comment-panel {
-            position: fixed;
-            top: 82px;
-            right: 16px;
+            position: relative;
             z-index: 99998;
-            width: min(440px, calc(100vw - 32px));
+            width: min(760px, calc(100vw - 32px));
             max-height: min(68vh, 520px);
             overflow: auto;
+            margin: 16px auto;
             padding: 16px;
             background: rgba(18, 21, 43, .98);
             border-bottom: 1px solid rgba(212,177,255,.35);
@@ -195,7 +220,7 @@
         .reader-comment-chapter { color:#aaa9bd; font:12px system-ui,sans-serif; }
         .reader-comment-body { margin:7px 0 0; color:#f4f2fa; font:14px/1.5 system-ui,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; }
         .reader-comment-empty { color:#bcb9cc; font:13px system-ui,sans-serif; }
-        @media (max-width:700px) { .reader-comment-panel { left:0; right:0; width:auto; top:72px; } }
+        @media (max-width:700px) { .reader-comment-panel { width:calc(100% - 24px); } }
 
         #pdf-container {
             width: 100%;
@@ -205,7 +230,7 @@
             background: #000;
             line-height: 0;
             font-size: 0;
-            overflow: hidden;
+            overflow: auto;
             -webkit-user-select: none;
             user-select: none;
         }
@@ -213,7 +238,7 @@
         #pdf-container .pdf-page {
             display: block;
             width: 100%;
-            max-width: 100%;
+            max-width: none;
             margin: 0;
             padding: 0;
             border: 0;
@@ -223,8 +248,8 @@
 
         #pdf-container canvas {
             display: block;
-            width: 100% !important;
-            max-width: 100%;
+            width: 100%;
+            max-width: none;
             height: auto;
             margin: 0;
             padding: 0;
@@ -354,10 +379,13 @@
 
         </div>
 
-        <button id="readerCommentToggle" class="reader-comment-toggle" type="button" aria-label="Komentar" title="Komentar" aria-expanded="false" aria-controls="readerCommentPanel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"></path></svg></button>
+        <button id="readerCommentToggle" class="reader-comment-toggle" type="button" aria-label="Komentar" title="Komentar" aria-expanded="false" aria-controls="readerCommentPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"></path></svg></button>
         <button id="readerModeToggle" class="reader-mode-toggle" type="button" aria-label="Ganti mode baca" title="Mode Scroll" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h12a3 3 0 0 1 0 6h-1v9.5H5z"></path><path d="M17 3.5c2 0 3.5 1.3 3.5 3.1s-1.5 2.9-3.5 2.9M8 6.5h6M8 10h6M8 13.5h6M5 19h12a3 3 0 0 1 3 2.5H4a2 2 0 0 1-2-2V18h3z"></path></svg></button>
+        <button id="readerTapToggle" class="reader-tap-toggle" type="button" aria-label="Tap aktif" title="Tap: tap kanan/kiri untuk pindah chapter" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a2 2 0 0 1 4 0V11"></path><path d="M13 11V7a2 2 0 0 1 4 0v5"></path><path d="M17 12V9.5a2 2 0 0 1 4 0v5.5c0 3.8-2.8 6.5-6.5 6.5h-1.8c-2.3 0-3.4-.9-4.8-2.4L4 15.7a2 2 0 0 1 2.8-2.8L9 15"></path><path d="M9 11V8a2 2 0 0 0-4 0v4"></path></svg></button>
 
     </header>
+
+    <output id="readerZoomLevel" class="reader-zoom-indicator" aria-live="polite">100%</output>
 
     <section id="readerCommentPanel" class="reader-comment-panel" aria-label="Komentar chapter" hidden>
         <h2 class="reader-comment-heading">Komentar chapter ini</h2>
@@ -365,7 +393,7 @@
         <form id="readerCommentForm">
             <div id="readerCommentNameGroup" class="reader-comment-name">
                 <label class="reader-comment-field" for="readerCommentName">Nama</label>
-                <input id="readerCommentName" class="reader-comment-input" type="text" maxlength="30" autocomplete="name" placeholder="Nama Anda">
+                <input id="readerCommentName" class="reader-comment-input" type="text" maxlength="30" autocomplete="name" placeholder="Nama Anda" required>
             </div>
             <label class="reader-comment-field" for="readerCommentText">Komentar</label>
             <textarea id="readerCommentText" class="reader-comment-input" maxlength="1000" placeholder="Tulis komentar tentang chapter ini..." required></textarea>
@@ -474,6 +502,15 @@
         const chapter =
             params.get("chapter");
 
+        const chapterAccessStorageKey = `storyAboutUsChapterAccess:${title || ""}:${chapter || ""}`;
+        let chapterAccessToken = params.get("token") || sessionStorage.getItem(chapterAccessStorageKey) || "";
+        let chapterAccessTokenFor = chapterAccessToken ? Number(chapter) : null;
+        if (params.has("token")) {
+            sessionStorage.setItem(chapterAccessStorageKey, chapterAccessToken);
+            params.delete("token");
+            history.replaceState(null, "", `${location.pathname}?${params.toString()}${location.hash}`);
+        }
+
 
 
         /* ==========================================
@@ -503,11 +540,64 @@
         const commentAccountText = document.getElementById("readerCommentAccountText");
         const commentList = document.getElementById("readerCommentList");
         const readerModeToggle = document.getElementById("readerModeToggle");
+        const readerTapToggle = document.getElementById("readerTapToggle");
+        let readerTapEnabled = true;
         const readerChapterNav = document.getElementById("readerChapterNav");
         const readerChapterNavLabel = document.getElementById("readerChapterNavLabel");
         const readerPreviousChapter = document.getElementById("readerPreviousChapter");
         const readerNextChapter = document.getElementById("readerNextChapter");
         let readerMode = "scroll";
+        let readerZoom = 1;
+        const readerZoomLevel = document.getElementById("readerZoomLevel");
+        const pdfContainer = document.getElementById("pdf-container");
+        let readerZoomIndicatorTimer = null;
+
+        function setReaderZoom(value) {
+            readerZoom = Math.min(2.5, Math.max(1, value));
+            pdfContainer.querySelectorAll(".pdf-page").forEach(page => {
+                page.style.width = `${readerZoom * 100}%`;
+                page.style.maxWidth = "none";
+            });
+            readerZoomLevel.value = `${Math.round(readerZoom * 100)}%`;
+            readerZoomLevel.textContent = readerZoomLevel.value;
+            readerZoomLevel.classList.add("is-visible");
+            clearTimeout(readerZoomIndicatorTimer);
+            readerZoomIndicatorTimer = setTimeout(() => readerZoomLevel.classList.remove("is-visible"), 900);
+        }
+
+        let pinchStartDistance = 0;
+        let pinchStartZoom = 1;
+        pdfContainer.addEventListener("touchstart", event => {
+            if (event.touches.length !== 2) return;
+            pinchStartDistance = Math.hypot(event.touches[0].clientX - event.touches[1].clientX, event.touches[0].clientY - event.touches[1].clientY);
+            pinchStartZoom = readerZoom;
+        }, { passive: true });
+        pdfContainer.addEventListener("touchmove", event => {
+            if (event.touches.length !== 2 || !pinchStartDistance) return;
+            event.preventDefault();
+            const distance = Math.hypot(event.touches[0].clientX - event.touches[1].clientX, event.touches[0].clientY - event.touches[1].clientY);
+            setReaderZoom(pinchStartZoom * distance / pinchStartDistance);
+        }, { passive: false });
+        pdfContainer.addEventListener("touchend", event => { if (event.touches.length < 2) pinchStartDistance = 0; }, { passive: true });
+
+        function paintReaderTapToggle() {
+            if (readerTapEnabled) {
+                readerTapToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a2 2 0 0 1 4 0V11"></path><path d="M13 11V7a2 2 0 0 1 4 0v5"></path><path d="M17 12V9.5a2 2 0 0 1 4 0v5.5c0 3.8-2.8 6.5-6.5 6.5h-1.8c-2.3 0-3.4-.9-4.8-2.4L4 15.7a2 2 0 0 1 2.8-2.8L9 15"></path><path d="M9 11V8a2 2 0 0 0-4 0v4"></path></svg>';
+                readerTapToggle.title = "Tap: tap kanan/kiri untuk pindah chapter";
+                readerTapToggle.setAttribute("aria-label", "Tap aktif");
+            } else {
+                readerTapToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a2 2 0 0 1 4 0V11"></path><path d="M13 11V7a2 2 0 0 1 4 0v5"></path><path d="M17 12V9.5a2 2 0 0 1 4 0v5.5c0 3.8-2.8 6.5-6.5 6.5h-1.8c-2.3 0-3.4-.9-4.8-2.4L4 15.7a2 2 0 0 1 2.8-2.8L9 15"></path><path d="M9 11V8a2 2 0 0 0-4 0v4"></path><path d="M3 3l18 18"></path></svg>';
+                readerTapToggle.title = "Tap Coret: tap kanan/kiri tidak berpindah chapter";
+                readerTapToggle.setAttribute("aria-label", "Tap Coret aktif");
+            }
+            readerTapToggle.setAttribute("aria-pressed", String(readerTapEnabled));
+        }
+
+        readerTapToggle.addEventListener("click", () => {
+            readerTapEnabled = !readerTapEnabled;
+            paintReaderTapToggle();
+        });
+        paintReaderTapToggle();
 
         function readerModeStorageKey() {
             const userId = ReaderAccount.user?.id;
@@ -541,6 +631,8 @@
         readerNextChapter.addEventListener("click", () => navigateChapter(1));
 
         let readerTapStart = null;
+        let readerLastTap = null;
+        let readerPendingChapterTap = null;
         document.addEventListener("pointerdown", event => {
             if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
             readerTapStart = {
@@ -559,6 +651,37 @@
             const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
             if (performance.now() - start.time > 450 || moved > 12) return;
 
+            const isPdfTap = Boolean(event.target.closest("#pdf-container"));
+            if (isPdfTap) {
+                const now = performance.now();
+                const isDoubleTap = readerLastTap
+                    && now - readerLastTap.time <= 350
+                    && Math.hypot(event.clientX - readerLastTap.x, event.clientY - readerLastTap.y) <= 48;
+                if (isDoubleTap) {
+                    clearTimeout(readerPendingChapterTap);
+                    readerPendingChapterTap = null;
+                    readerLastTap = null;
+                    setReaderZoom(1);
+                    return;
+                }
+                readerLastTap = { x: event.clientX, y: event.clientY, time: now };
+                clearTimeout(readerPendingChapterTap);
+                if (readerTapEnabled) {
+                    const edgeWidth = Math.min(140, Math.max(64, window.innerWidth * 0.28));
+                    const chapterOffset = event.clientX <= edgeWidth ? -1
+                        : event.clientX >= window.innerWidth - edgeWidth ? 1 : 0;
+                    if (chapterOffset) {
+                        readerPendingChapterTap = setTimeout(() => {
+                            readerPendingChapterTap = null;
+                            navigateChapter(chapterOffset);
+                        }, 350);
+                    }
+                }
+                return;
+            }
+
+            if (!readerTapEnabled) return;
+
             // Keep header/navigation controls usable; side taps elsewhere on the reader
             // work across the full viewport, including while the reader is in scroll mode.
             if (event.target.closest("button, a, input, textarea, select, .reader-header, .reader-chapter-nav, .reader-comment-panel")) return;
@@ -576,26 +699,24 @@
         }, { passive: true });
 
         commentToggle.addEventListener("click", async () => {
-            if (!ReaderAccount.authenticated && ReaderAccount.hasTelegramData) {
-                commentToggle.disabled = true;
-                commentMessage.className = "reader-comment-message";
-                commentMessage.textContent = "Menghubungkan login Telegram...";
-                try {
-                    await ReaderAccount.login();
-                    paintReaderCommentAccount();
-                    commentMessage.className = "reader-comment-message";
-                    commentMessage.textContent = "";
-                } catch (error) {
-                    commentMessage.className = "reader-comment-message error";
-                    commentMessage.textContent = error.message || "Login Telegram gagal.";
-                } finally {
-                    commentToggle.disabled = false;
-                }
-            }
             const opening = commentPanel.hidden;
             commentPanel.hidden = !opening;
             commentToggle.setAttribute("aria-expanded", String(opening));
             if (opening) {
+                if (!ReaderAccount.authenticated && ReaderAccount.hasTelegramData) {
+                    commentMessage.className = "reader-comment-message";
+                    commentMessage.textContent = "Menghubungkan akun Telegram...";
+                    try {
+                        await ReaderAccount.login();
+                        paintReaderCommentAccount();
+                        commentMessage.textContent = "";
+                    } catch (error) {
+                        ReaderAccount.guest();
+                        paintReaderCommentAccount();
+                        commentMessage.className = "reader-comment-message error";
+                        commentMessage.textContent = "Login Telegram gagal. Silakan isi nama untuk berkomentar.";
+                    }
+                }
                 await loadReaderComments();
                 (ReaderAccount.authenticated ? commentText : commentName).focus();
             }
@@ -604,12 +725,13 @@
         function paintReaderCommentAccount() {
             const loggedIn = ReaderAccount.authenticated;
             const displayName = [ReaderAccount.user?.first_name, ReaderAccount.user?.last_name].filter(Boolean).join(" ") || ReaderAccount.user?.username || "akun Telegram";
-            commentToggle.hidden = !title || !chapter;
             commentNameGroup.hidden = loggedIn;
             commentName.required = !loggedIn;
             commentAccountText.textContent = loggedIn
                 ? `Komentar sebagai ${displayName}. Nama diambil dari akun Telegram Anda.`
-                : "Masukkan nama sebelum mengirim komentar.";
+                : (ReaderAccount.hasTelegramData
+                    ? "Login Telegram gagal. Masukkan nama sebelum mengirim komentar."
+                    : "Login Telegram tidak tersedia. Masukkan nama sebelum mengirim komentar.");
         }
 
         async function loadReaderComments() {
@@ -911,36 +1033,37 @@
 
             }
 
-
-            let pdfUrl =
-                item.url ||
-                item.pdf ||
-                item.file;
-
-
-            if (!pdfUrl && item.key) {
-
-                pdfUrl =
-                    "https://cdn.storyabout-us.com/" +
-                    item.key;
-
+            const chapterNumber = Number(item.number);
+            if (chapterAccessTokenFor !== chapterNumber) {
+                const storedToken = sessionStorage.getItem(`storyAboutUsChapterAccess:${title}:${chapterNumber}`);
+                if (storedToken) {
+                    chapterAccessToken = storedToken;
+                    chapterAccessTokenFor = chapterNumber;
+                }
             }
-
-
-            if (!pdfUrl) {
-
-                throw new Error(
-                    "Alamat PDF chapter tidak ditemukan."
-                );
-
+            if (!chapterAccessToken || chapterAccessTokenFor !== chapterNumber) {
+                let accessResponse;
+                try {
+                    accessResponse = await fetchWithRetry(API_BASE + "/api/vip-quiz/access", {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ manga_id: title, chapter_number: chapterNumber, prior_token: chapterAccessToken })
+                    });
+                } catch (error) {
+                    isLoadingChapter = false;
+                    throw error;
+                }
+                const accessResult = await accessResponse.json().catch(() => ({}));
+                if (!accessResponse.ok || !accessResult.token) {
+                    isLoadingChapter = false;
+                    if (accessResult.quiz_required) throw new Error("Chapter ini memerlukan kuis. Buka dari daftar chapter untuk mendapatkan akses.");
+                    throw new Error(accessResult.error || "Akses chapter tidak tersedia.");
+                }
+                chapterAccessToken = accessResult.token;
+                chapterAccessTokenFor = chapterNumber;
+                sessionStorage.setItem(`storyAboutUsChapterAccess:${title}:${chapterNumber}`, chapterAccessToken);
+                params.set("chapter", String(chapterNumber));
+                history.replaceState(null, "", `${location.pathname}?${params.toString()}${location.hash}`);
             }
-
-
-            console.log(
-                "PDF URL:",
-                pdfUrl
-            );
-
 
             updateHeader(
                 Number(item.number)
@@ -955,8 +1078,11 @@
 
 
             try {
-
-                await loadPDF(pdfUrl);
+                const pdfUrl = new URL(API_BASE + "/api/chapter/file", window.location.href);
+                pdfUrl.searchParams.set("manga_id", title);
+                pdfUrl.searchParams.set("chapter_number", String(chapterNumber));
+                pdfUrl.searchParams.set("token", chapterAccessToken);
+                await loadPDF(pdfUrl.toString());
                 if (resumePage > 1) {
                     const pageNode = [...document.querySelectorAll(".pdf-page")].find(node => Number(node.dataset.page) === resumePage);
                     if (pageNode) pageNode.scrollIntoView({ behavior: "auto", block: "start" });
@@ -1346,7 +1472,7 @@
 
 
             canvas.style.width =
-                "100%";
+                `${readerZoom * 100}%`;
 
 
             canvas.style.height =
@@ -1357,6 +1483,9 @@
             pageWrapper.replaceChildren(canvas);
             pageWrapper.dataset.rendered = "true";
             pageWrapper.style.aspectRatio = "auto";
+            pageWrapper.style.width = `${readerZoom * 100}%`;
+            pageWrapper.style.maxWidth = "none";
+            canvas.style.width = "100%";
 
 
 

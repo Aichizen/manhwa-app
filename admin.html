@@ -21,6 +21,13 @@
     .choice strong { display:block; margin-bottom:6px; font-size:19px; }
     .choice span:last-child { color:var(--muted); font-size:14px; }
     .choice-wide { grid-column:1 / -1; min-height:130px; }
+    .security { margin-top:18px; padding:20px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.05); }
+    .security h2 { margin:0 0 6px; font-size:20px; }
+    .security p { color:var(--muted); }
+    .security input,.security button { min-height:46px; padding:0 14px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+    .security input { width:100%; margin:8px 0; color:var(--text); background:#201e34; }
+    .security button { color:#21192c; background:var(--accent); border:0; font-weight:700; cursor:pointer; }
+    .security button:disabled { opacity:.55; cursor:wait; }
     @media(max-width:520px) { .choices { grid-template-columns:1fr; } .choice { min-height:140px; } }
   </style>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -47,12 +54,25 @@
           <strong>Edit Manhwa</strong>
           <span>Ganti atau hapus PDF chapter manhwa yang sudah ada.</span>
         </a>
+        <a class="choice" href="admin-novel-approvals.html">
+          <span class="choice-icon" aria-hidden="true">✓</span>
+          <strong>Approve Admin Novel</strong>
+          <span>Tinjau dan setujui pendaftaran admin novel memakai token pemilik.</span>
+        </a>
         <a class="choice choice-wide" href="admin-comments.html">
           <span class="choice-icon" aria-hidden="true">☷</span>
           <strong>Lihat Komentar</strong>
           <span>Baca semua komentar pembaca, cari masukan, dan temukan komentar yang mungkin meminta revisi.</span>
         </a>
       </nav>
+      <section class="security" aria-labelledby="securityTitle">
+        <h2 id="securityTitle">Perlindungan chapter global</h2>
+        <p id="vipLockStatus" role="status">Masukkan token admin, lalu periksa status perlindungan.</p>
+        <label for="vipLockToken">Token admin</label>
+        <input id="vipLockToken" type="password" autocomplete="current-password" placeholder="Masukkan ADMIN_TOKEN">
+        <button id="vipLockCheck" type="button">Periksa Status</button>
+        <button id="vipLockToggle" type="button" hidden></button>
+      </section>
     </section>
   </main>
   <script>
@@ -67,6 +87,39 @@
       history.replaceState(null, "", `${location.pathname}?${adminParams.toString()}${location.hash}`);
     }
     const isMobileView = adminParams.get("view") === "mobile";
+    const lockToken = document.getElementById("vipLockToken");
+    const lockStatus = document.getElementById("vipLockStatus");
+    const lockCheck = document.getElementById("vipLockCheck");
+    const lockToggle = document.getElementById("vipLockToggle");
+    let globalLockEnabled = false;
+    async function readGlobalLock() {
+      const token = lockToken.value.trim();
+      if (!token) { lockStatus.textContent = "Masukkan token admin terlebih dahulu."; return; }
+      lockCheck.disabled = true;
+      try {
+        const response = await fetch("/api/admin/vip-quiz-lock", { cache:"no-store", headers:{ Authorization:`Bearer ${token}` } });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Status perlindungan tidak dapat dimuat.");
+        globalLockEnabled = result.enabled === true;
+        lockStatus.textContent = globalLockEnabled ? "Perlindungan global aktif. Semua chapter mewajibkan VIP Quiz." : "Perlindungan global nonaktif. Pengaturan VIP per manhwa tetap berlaku.";
+        lockToggle.textContent = globalLockEnabled ? "Matikan perlindungan global" : "Aktifkan perlindungan global";
+        lockToggle.hidden = false;
+      } catch (error) { lockStatus.textContent = error.message || "Gagal memeriksa status."; lockToggle.hidden = true; }
+      finally { lockCheck.disabled = false; }
+    }
+    lockCheck.addEventListener("click", readGlobalLock);
+    lockToggle.addEventListener("click", async () => {
+      lockToggle.disabled = true;
+      try {
+        const response = await fetch("/api/admin/vip-quiz-lock", { method:"POST", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${lockToken.value.trim()}` }, body:JSON.stringify({ enabled:!globalLockEnabled }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Pengaturan tidak dapat disimpan.");
+        globalLockEnabled = result.enabled === true;
+        lockStatus.textContent = globalLockEnabled ? "Perlindungan global aktif. Semua chapter mewajibkan VIP Quiz." : "Perlindungan global nonaktif. Pengaturan VIP per manhwa tetap berlaku.";
+        lockToggle.textContent = globalLockEnabled ? "Matikan perlindungan global" : "Aktifkan perlindungan global";
+      } catch (error) { lockStatus.textContent = error.message || "Pengaturan gagal disimpan."; }
+      finally { lockToggle.disabled = false; }
+    });
     document.getElementById("homeBackLink").href = "index.html" + (isMobileView ? "?view=mobile" : "");
     document.addEventListener("click", event => {
       if (!isMobileView) return;

@@ -348,7 +348,7 @@
             try {
               const directResponse = await fetch(upload.uploadUrl, {
                 method:"PUT",
-                headers:{ "Content-Type":"application/pdf" },
+                headers:{ "Content-Type":"application/pdf", "Cache-Control":"public, max-age=3600" },
                 body:file,
                 signal:uploadController.signal,
               });

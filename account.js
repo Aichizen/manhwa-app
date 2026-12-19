@@ -4,24 +4,29 @@
   let user = null;
   let initData = "";
   let initialized = false;
+  let authenticationPromise = null;
 
   if (tg) { tg.ready(); tg.expand(); }
   initData = tg?.initData || "";
 
-  async function authenticate() {
+  function authenticate() {
     if (!initData) throw new Error("Buka aplikasi melalui Telegram untuk login.");
-    const response = await fetch(`${API_BASE}/api/auth/telegram`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
-    const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.error || "Login Telegram gagal.");
-    user = data.user;
-    sessionStorage.setItem("storyAboutUsAccountMode", "telegram");
-    initialized = true;
-    window.dispatchEvent(new CustomEvent("story-account-change", { detail: { user } }));
-    return user;
+    if (authenticationPromise) return authenticationPromise;
+    authenticationPromise = (async () => {
+      const response = await fetch(`${API_BASE}/api/auth/telegram`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Login Telegram gagal.");
+      user = data.user;
+      sessionStorage.setItem("storyAboutUsAccountMode", "telegram");
+      initialized = true;
+      window.dispatchEvent(new CustomEvent("story-account-change", { detail: { user } }));
+      return user;
+    })();
+    return authenticationPromise.finally(() => { authenticationPromise = null; });
   }
 
   async function init() {
